@@ -59,20 +59,34 @@ function loadGroupChatSettings() {
         });
     }
 }
-(function loadGroupAvatars() {
-    if (!window.localforage) return;
+function loadGroupChatSettings() {
+    try {
+        var saved = JSON.parse(localStorage.getItem(getGroupSettingsKey()) || 'null');
+        groupChatSettings = (!saved) ? { enabled: false, showAvatar: true, showName: true, members: [] } : saved;
+        if (!groupChatSettings.members) groupChatSettings.members = [];
+    } catch (e) {
+        groupChatSettings = { enabled: false, showAvatar: true, showName: true, members: [] };
+    }
+    return groupChatSettings;
+}
+
+function loadGroupAvatars() {
+    if (!window.localforage) return Promise.resolve();
     var members = groupChatSettings.members || [];
-    if (members.length === 0) return;
+    if (members.length === 0) return Promise.resolve();
     var promises = members.map(function(m, i) {
         var ref = m.avatarRef || (m.id ? 'gca_' + m.id : 'gca_' + i);
         return localforage.getItem(ref).then(function(avatar) {
             m.avatar = avatar || null;
         }).catch(function() { m.avatar = null; });
     });
-    Promise.all(promises).then(function() {
+    return Promise.all(promises).then(function() {
         if (typeof renderGroupMembersList === 'function') renderGroupMembersList();
     });
-})();
+}
+
+window.loadGroupChatSettings = loadGroupChatSettings;
+window.loadGroupAvatars = loadGroupAvatars;
 var _groupMemberAvatarDataUrl = null;
 
 function saveGroupChatSettings() {
