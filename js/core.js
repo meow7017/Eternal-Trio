@@ -423,7 +423,14 @@ const loadData = async () => {
         try { await loadEnvelopeData(); } catch(e) { console.warn("信封数据加载失败", e); }
         
         displayedMessageCount = HISTORY_BATCH_SIZE;
-        
+
+        if (typeof window.loadGroupChatSettings === 'function') {
+            try {
+                window.loadGroupChatSettings();
+                if (typeof window.loadGroupAvatars === 'function') await window.loadGroupAvatars();
+            } catch(e) { console.warn('[loadData] 群聊设置加载失败:', e); }
+        }
+
         setTimeout(() => {
             applyAllAvatarFrames();
             manageAutoSendTimer(); 
