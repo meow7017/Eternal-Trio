@@ -32,14 +32,33 @@ window.switchStatsTab = function(tab) {
     }
 };
 
-var groupChatSettings = (function() {
+var groupChatSettings = { enabled: false, showAvatar: true, showName: true, members: [] };
+
+function getGroupSettingsKey() {
+    var sid = (typeof SESSION_ID !== 'undefined' && SESSION_ID) ? SESSION_ID : 'global';
+    return (window.APP_PREFIX || 'CHAT_APP_V3_') + sid + '_groupChatSettings';
+}
+
+function loadGroupChatSettings() {
     try {
-        var saved = JSON.parse(localStorage.getItem('groupChatSettings') || 'null');
-        if (!saved) return { enabled: false, showAvatar: true, showName: true, members: [] };
-        if (!saved.members) saved.members = [];
-        return saved;
-    } catch(e) { return { enabled: false, showAvatar: true, showName: true, members: [] }; }
-})();
+        var saved = JSON.parse(localStorage.getItem(getGroupSettingsKey()) || 'null');
+        groupChatSettings = (!saved) ? { enabled: false, showAvatar: true, showName: true, members: [] } : saved;
+        if (!groupChatSettings.members) groupChatSettings.members = [];
+    } catch (e) {
+        groupChatSettings = { enabled: false, showAvatar: true, showName: true, members: [] };
+    }
+    if (window.localforage && groupChatSettings.members.length) {
+        var promises = groupChatSettings.members.map(function(m, i) {
+            var ref = m.avatarRef || (m.id ? 'gca_' + m.id : 'gca_' + i);
+            return localforage.getItem(ref).then(function(avatar) {
+                m.avatar = avatar || null;
+            }).catch(function() { m.avatar = null; });
+        });
+        Promise.all(promises).then(function() {
+            if (typeof renderGroupMembersList === 'function') renderGroupMembersList();
+        });
+    }
+}
 (function loadGroupAvatars() {
     if (!window.localforage) return;
     var members = groupChatSettings.members || [];
@@ -68,7 +87,7 @@ function saveGroupChatSettings() {
         })
     };
     try {
-        localStorage.setItem('groupChatSettings', JSON.stringify(toSave));
+        localStorage.setItem(getGroupSettingsKey(), JSON.stringify(toSave));
     } catch(e) {
         console.warn('groupChatSettings localStorage保存失败:', e);
     }
@@ -169,7 +188,14 @@ document.addEventListener('DOMContentLoaded', function() {
             if (m && typeof hideModal === 'function') hideModal(m);
         });
     }
-    setTimeout(updateGroupModeUI, 200);
+    (function ensureGroupLoaded() {
+        if (typeof SESSION_ID !== 'undefined' && SESSION_ID) {
+            loadGroupChatSettings();
+            updateGroupModeUI();
+        } else {
+            setTimeout(ensureGroupLoaded, 150);
+        }
+    })();
 });
 
 window.openAddGroupMember = function() {
