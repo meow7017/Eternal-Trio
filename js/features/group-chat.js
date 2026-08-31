@@ -40,30 +40,24 @@ function getGroupSettingsKey() {
 }
 
 function loadGroupChatSettings() {
+    var prevMembers = (groupChatSettings && groupChatSettings.members) || [];
     try {
         var saved = JSON.parse(localStorage.getItem(getGroupSettingsKey()) || 'null');
-        groupChatSettings = (!saved) ? { enabled: false, showAvatar: true, showName: true, members: [] } : saved;
-        if (!groupChatSettings.members) groupChatSettings.members = [];
-    } catch (e) {
-        groupChatSettings = { enabled: false, showAvatar: true, showName: true, members: [] };
-    }
-    if (window.localforage && groupChatSettings.members.length) {
-        var promises = groupChatSettings.members.map(function(m, i) {
-            var ref = m.avatarRef || (m.id ? 'gca_' + m.id : 'gca_' + i);
-            return localforage.getItem(ref).then(function(avatar) {
-                m.avatar = avatar || null;
-            }).catch(function() { m.avatar = null; });
-        });
-        Promise.all(promises).then(function() {
-            if (typeof renderGroupMembersList === 'function') renderGroupMembersList();
-        });
-    }
-}
-function loadGroupChatSettings() {
-    try {
-        var saved = JSON.parse(localStorage.getItem(getGroupSettingsKey()) || 'null');
-        groupChatSettings = (!saved) ? { enabled: false, showAvatar: true, showName: true, members: [] } : saved;
-        if (!groupChatSettings.members) groupChatSettings.members = [];
+        if (!saved) {
+            groupChatSettings = { enabled: false, showAvatar: true, showName: true, members: [] };
+        } else {
+            groupChatSettings = saved;
+            if (!groupChatSettings.members) groupChatSettings.members = [];
+            groupChatSettings.members.forEach(function(m) {
+                if (m.avatar) return;
+                for (var i = 0; i < prevMembers.length; i++) {
+                    if (prevMembers[i].id === m.id && prevMembers[i].avatar) {
+                        m.avatar = prevMembers[i].avatar;
+                        break;
+                    }
+                }
+            });
+        }
     } catch (e) {
         groupChatSettings = { enabled: false, showAvatar: true, showName: true, members: [] };
     }
