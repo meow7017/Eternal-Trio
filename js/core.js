@@ -1677,7 +1677,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                     const replyPool = replyPoolOnce;
                     let replyText = '';
                     // ── 字卡组合模式 ──
-                    if (settings.comboMode && settings.comboCardCountMax >= 2) {
+                    if (settings.comboMode) {
                         replyText = window._comboPickReply(replyPool);
                     } else {
                         for (let t = 0; t < 6; t++) {
