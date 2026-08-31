@@ -1639,7 +1639,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 return;
             }
 
-            const replyCount = Math.random() < 0.75 ? 1: (Math.random() < 0.95 ? 2: 3);
+            const replyCount = (settings.comboMode) ? 1 : (Math.random() < 0.75 ? 1: (Math.random() < 0.95 ? 2: 3));
             if (!customReplies || customReplies.length === 0) {
                 showNotification('回复库为空，请先到「自定义回复」中添加内容', 'info', 3500);
                 return;
@@ -1675,13 +1675,17 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 setTimeout(() => {
                     try {
                     const replyPool = replyPoolOnce;
-                    // 被屏蔽或无效项直接换下一个，尽量保证每次都产出可用回复
                     let replyText = '';
-                    for (let t = 0; t < 6; t++) {
-                        const picked = replyPool[Math.floor(Math.random() * replyPool.length)];
-                        if (picked && String(picked).trim()) {
-                            replyText = String(picked).trim();
-                            break;
+                    // ── 字卡组合模式 ──
+                    if (settings.comboMode && settings.comboCardCountMax >= 2) {
+                        replyText = window._comboPickReply(replyPool);
+                    } else {
+                        for (let t = 0; t < 6; t++) {
+                            const picked = replyPool[Math.floor(Math.random() * replyPool.length)];
+                            if (picked && String(picked).trim()) {
+                                replyText = String(picked).trim();
+                                break;
+                            }
                         }
                     }
                     if (!replyText && i === replyCount - 1) {
