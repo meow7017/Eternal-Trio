@@ -16,7 +16,7 @@
 
     // 核心：从回复库里随机抽 N 张字卡拼成一句话
     window._comboPickReply = function (replyPool) {
-        var minC = Math.max(2, settings.comboCardCountMin || 2);
+        var minC = Math.max(1, settings.comboCardCountMin || 1);
         var maxC = Math.max(minC, settings.comboCardCountMax || 3);
         var count = minC + Math.floor(Math.random() * (maxC - minC + 1));
         var parts = [];
@@ -51,7 +51,7 @@
               '<div id="combo-options" style="display:none;">' +
                 '<div class="cs-slider-row" style="margin-top:10px;">' +
                   '<span class="cs-slider-label">最少几张</span>' +
-                  '<input type="range" min="2" max="8" step="1" value="2" class="font-size-slider" id="combo-min-slider">' +
+                  '<input type="range" min="1" max="8" step="1" value="2" class="font-size-slider" id="combo-min-slider">' +
                   '<span class="cs-slider-val" id="combo-min-value">2</span>' +
                 '</div>' +
                 '<div class="cs-slider-row">' +
