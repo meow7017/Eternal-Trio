@@ -50,6 +50,15 @@ function loadGroupChatSettings() {
             if (!groupChatSettings.members) groupChatSettings.members = [];
             groupChatSettings.members.forEach(function(m) {
                 if (m.avatar) return;
+                // 兼容旧数据：头像存旧位置时从数据库读出来
+                var ref = m.avatarRef || (m.id ? 'gca_' + m.id : '');
+                if (ref && window.localforage) {
+                    try {
+                        localforage.getItem(ref).then(function(av) {
+                            if (av) { m.avatar = av; if (typeof renderGroupMembersList === 'function') renderGroupMembersList(); }
+                        }).catch(function() {});
+                    } catch(e) {}
+                }
                 for (var i = 0; i < prevMembers.length; i++) {
                     if (prevMembers[i].id === m.id && prevMembers[i].avatar) {
                         m.avatar = prevMembers[i].avatar;
@@ -69,10 +78,12 @@ function loadGroupAvatars() {
     var members = groupChatSettings.members || [];
     if (members.length === 0) return Promise.resolve();
     var promises = members.map(function(m, i) {
+        // 新格式已经把头像存在设置里了，就不用再从数据库读，避免被覆盖成 null
+        if (m.avatar) return Promise.resolve();
         var ref = m.avatarRef || (m.id ? 'gca_' + m.id : 'gca_' + i);
         return localforage.getItem(ref).then(function(avatar) {
-            m.avatar = avatar || null;
-        }).catch(function() { m.avatar = null; });
+            if (avatar) m.avatar = avatar;
+        }).catch(function() {});
     });
     return Promise.all(promises).then(function() {
         if (typeof renderGroupMembersList === 'function') renderGroupMembersList();
@@ -91,13 +102,20 @@ function saveGroupChatSettings() {
         showName: groupChatSettings.showName,
         members: members.map(function(m) {
             if (!m.id) m.id = 'gcm_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
-            return { name: m.name, id: m.id, avatarRef: 'gca_' + m.id };
+            return { name: m.name, id: m.id, avatar: m.avatar || null };
         })
     };
     try {
         localStorage.setItem(getGroupSettingsKey(), JSON.stringify(toSave));
     } catch(e) {
         console.warn('groupChatSettings localStorage保存失败:', e);
+        var slim = {
+            enabled: toSave.enabled,
+            showAvatar: toSave.showAvatar,
+            showName: toSave.showName,
+            members: toSave.members.map(function(m) { return { name: m.name, id: m.id, avatar: null }; })
+        };
+        try { localStorage.setItem(getGroupSettingsKey(), JSON.stringify(slim)); } catch(e2) {}
     }
     if (window.localforage) {
         members.forEach(function(m) {
@@ -199,6 +217,7 @@ document.addEventListener('DOMContentLoaded', function() {
     (function ensureGroupLoaded() {
         if (typeof SESSION_ID !== 'undefined' && SESSION_ID) {
             loadGroupChatSettings();
+            loadGroupAvatars();
             updateGroupModeUI();
         } else {
             setTimeout(ensureGroupLoaded, 150);
@@ -255,7 +274,9 @@ window.saveGroupMember = function() {
     var name = (document.getElementById('group-member-name-input').value || '').trim();
     if (!name) { alert('请输入成员名字'); return; }
     var idxVal = document.getElementById('group-member-edit-index').value;
-    var member = { name: name, avatar: _groupMemberAvatarDataUrl };
+    var oldMember = (idxVal !== '' && groupChatSettings.members[parseInt(idxVal)]) ? groupChatSettings.members[parseInt(idxVal)] : null;
+    // 没选新头像时，保留旧头像，防止空值把原头像覆盖掉
+    var member = { name: name, avatar: (_groupMemberAvatarDataUrl || (oldMember && oldMember.avatar)) };
     if (idxVal !== '') {
         groupChatSettings.members[parseInt(idxVal)] = member;
     } else {
