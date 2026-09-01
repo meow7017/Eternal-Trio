@@ -288,7 +288,7 @@ const loadData = async () => {
             localforage.getItem(getStorageKey('chatSettings')),
             localforage.getItem(getStorageKey('chatMessages')),
             localforage.getItem(getStorageKey('backgroundGallery')),
-            localforage.getItem(getStorageKey('customReplies')),
+            localforage.getItem(`${APP_PREFIX}customReplies`),
             localforage.getItem(getStorageKey('customPokes')),
             localforage.getItem(getStorageKey('customStatuses')),
             localforage.getItem(getStorageKey('customMottos')),
@@ -391,7 +391,17 @@ const loadData = async () => {
             savedBackgrounds = [{ id: 'preset-1', type: 'color', value: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)' }];
         }
 
-        if (savedCustomReplies) customReplies = savedCustomReplies;
+        if (savedCustomReplies && savedCustomReplies.length) {
+            customReplies = savedCustomReplies;
+        } else {
+            try {
+                const legacy = await localforage.getItem(getStorageKey('customReplies'));
+                if (legacy && legacy.length) {
+                    customReplies = legacy;
+                    await localforage.setItem(`${APP_PREFIX}customReplies`, legacy);
+                }
+            } catch(e) {}
+        }
         if (savedReplyGroups) window.customReplyGroups = savedReplyGroups;
         if (savedPokeGroups) window.customPokeGroups = savedPokeGroups;
         if (savedStatusGroups) window.customStatusGroups = savedStatusGroups;
@@ -572,7 +582,7 @@ const saveData = async () => {
 
     const promises = [
         { key: 'chatSettings',           val: () => localforage.setItem(getStorageKey('chatSettings'), settings) },
-        { key: 'customReplies',          val: () => localforage.setItem(getStorageKey('customReplies'), customReplies) },
+        { key: 'customReplies',          val: () => localforage.setItem(`${APP_PREFIX}customReplies`, customReplies) },
         { key: 'customReplyGroups',      val: () => localforage.setItem(getStorageKey('customReplyGroups'), window.customReplyGroups || []) },
         { key: 'customPokeGroups',        val: () => localforage.setItem(getStorageKey('customPokeGroups'), window.customPokeGroups || []) },
         { key: 'customStatusGroups',      val: () => localforage.setItem(getStorageKey('customStatusGroups'), window.customStatusGroups || []) },
