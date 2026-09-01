@@ -259,7 +259,7 @@ window.viewEnvLetter = function(section, id) {
 
     document.getElementById('env-view-title').textContent = section === 'outbox' ? '寄出的信' : '收到的回信';
 
-    const dateObj = letter.timestamp ? new Date(letter.timestamp) : new Date();
+    const dateObj = new Date(letter.sentTime || letter.receivedTime || Date.now());
     const y = dateObj.getFullYear();
     const mo = String(dateObj.getMonth()+1).padStart(2,'0');
     const d = String(dateObj.getDate()).padStart(2,'0');
