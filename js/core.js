@@ -303,9 +303,10 @@ const loadData = async () => {
             localforage.getItem(getStorageKey('showPartnerNameInChat')),
             localforage.getItem(`${APP_PREFIX}themeSchemes`),
             localforage.getItem(getStorageKey('myStickerLibrary')),
-            localforage.getItem(getStorageKey('customReplyGroups')),
+            localforage.getItem(`${APP_PREFIX}customReplyGroups`),
             localforage.getItem(getStorageKey('customPokeGroups')),
-            localforage.getItem(getStorageKey('customStatusGroups'))
+            localforage.getItem(getStorageKey('customStatusGroups')),
+            localforage.getItem(getStorageKey('disabledGroupIds'))
         ]);
         const getVal = (index) => results[index].status === 'fulfilled' ? results[index].value : null;
 
@@ -330,6 +331,7 @@ const loadData = async () => {
         const savedReplyGroups = getVal(18);
         const savedPokeGroups = getVal(19);
         const savedStatusGroups = getVal(20);
+        const savedDisabledGroupIds = getVal(21);
 
         if (savedPartnerPersonas) partnerPersonas = savedPartnerPersonas;
 
@@ -402,7 +404,20 @@ const loadData = async () => {
                 }
             } catch(e) {}
         }
-        if (savedReplyGroups) window.customReplyGroups = savedReplyGroups;
+        if (savedReplyGroups && savedReplyGroups.length) {
+            const disabledIds = savedDisabledGroupIds || [];
+            savedReplyGroups.forEach(g => { g.disabled = disabledIds.includes(g.id); });
+            window.customReplyGroups = savedReplyGroups;
+        } else {
+            try {
+                const legacyGroups = await localforage.getItem(getStorageKey('customReplyGroups'));
+                if (legacyGroups && legacyGroups.length) {
+                    window.customReplyGroups = legacyGroups;
+                    await localforage.setItem(`${APP_PREFIX}customReplyGroups`, legacyGroups);
+                    await localforage.setItem(getStorageKey('disabledGroupIds'), legacyGroups.filter(g => g.disabled).map(g => g.id));
+                }
+            } catch(e) {}
+        }
         if (savedPokeGroups) window.customPokeGroups = savedPokeGroups;
         if (savedStatusGroups) window.customStatusGroups = savedStatusGroups;
         if (savedAnniversaries) anniversaries = savedAnniversaries;
