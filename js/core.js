@@ -598,7 +598,8 @@ const saveData = async () => {
     const promises = [
         { key: 'chatSettings',           val: () => localforage.setItem(getStorageKey('chatSettings'), settings) },
         { key: 'customReplies',          val: () => localforage.setItem(`${APP_PREFIX}customReplies`, customReplies) },
-        { key: 'customReplyGroups',      val: () => localforage.setItem(getStorageKey('customReplyGroups'), window.customReplyGroups || []) },
+        { key: 'customReplyGroups',      val: () => localforage.setItem(`${APP_PREFIX}customReplyGroups`, window.customReplyGroups || []) },
+        { key: 'disabledGroupIds',       val: () => localforage.setItem(getStorageKey('disabledGroupIds'), (window.customReplyGroups || []).filter(g => g.disabled).map(g => g.id)) },
         { key: 'customPokeGroups',        val: () => localforage.setItem(getStorageKey('customPokeGroups'), window.customPokeGroups || []) },
         { key: 'customStatusGroups',      val: () => localforage.setItem(getStorageKey('customStatusGroups'), window.customStatusGroups || []) },
         { key: 'customEmojis',           val: () => localforage.setItem(getStorageKey('customEmojis'), customEmojis) },
